@@ -108,7 +108,10 @@ export default function initWs (ws, data) {
   // common functions
   if (url.includes('/common/')) {
     const { action } = msg
-    if (action === 'fetch') {
+    if (action === 'ssh-algorithms') {
+      // The demo shell runs in the browser and has no SSH transport.
+      ws.send({ id: msg.id, data: null }, false)
+    } else if (action === 'fetch') {
       fetch(ws, msg)
     } else if (action === 'sync') {
       sync(ws, msg)

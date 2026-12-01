@@ -18,6 +18,7 @@ const tables = [
   'history',
   'terminalCommandHistory',
   'aiChatHistory',
+  'aiConfigs',
   'autoRunWidgets'
 ]
 
