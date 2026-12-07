@@ -1,6 +1,6 @@
 {
   "name": "electerm-web-demo",
-  "version": "6.2.8",
+  "version": "6.3.6",
   "description": "Running electerm in as web app",
   "main": "src/app/app.js",
   "type": "module",
@@ -27,7 +27,7 @@
   "license": "MIT",
   "languageRepo": "https://github.com/electerm/electerm-locales",
   "privacyNoticeLink": "https://github.com/electerm/electerm/wiki/privacy-notice",
-  "knownIssuesLink": "https://github.com/electerm/electerm/wiki/Know-issues",
+  "docsLink": "https://docs.electerm.org",
   "sponsorLink": "https://electerm.org/sponsor-electerm",
   "repository": {
     "type": "git",
@@ -49,8 +49,8 @@
   "preferGlobal": true,
   "devDependencies": {
     "@ant-design/icons": "^6.2.5",
-    "@electerm/electerm-locales": "2.5.3",
-    "@electerm/electerm-react": "6.2.8",
+    "@electerm/electerm-locales": "2.5.5",
+    "@electerm/electerm-react": "6.3.6",
     "@electerm/electerm-resource": "2.2.1",
     "@electerm/electerm-themes": "^1.0.2",
     "@fontsource/maple-mono": "^5.2.6",
