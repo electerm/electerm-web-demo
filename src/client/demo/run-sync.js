@@ -1,11 +1,9 @@
 import data from './init-data'
-import iterms from '@electerm/electerm-themes/dist/index.mjs'
 import { dbAction } from './db'
 
 export const funcs1 = {
   listSerialPorts: data.serials,
   loadSshConfig: [],
-  listItermThemes: iterms,
   loadFontList: [],
   showItemInFolder: 1,
   watchFile: 1,

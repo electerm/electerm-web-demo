@@ -234,8 +234,3 @@ async function onMsg (e) {
 }
 
 self.addEventListener('message', onMsg)
-setTimeout(() => {
-  send({
-    action: 'worker-init'
-  })
-}, 10)

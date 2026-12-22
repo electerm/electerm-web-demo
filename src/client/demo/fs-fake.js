@@ -95,6 +95,14 @@ export const fs = {
     cb(null, files)
   },
 
+  readdirAndFiles: () => {
+    return Object.keys(fs.data).map(name => ({ name, ...fs.statAsync(name) }))
+  },
+
+  readdirOnly: () => {
+    return fs.readdirAndFiles().filter(file => file.isDirectory)
+  },
+
   readdirAsync: (path) => {
     return Object.keys(fs.data)
   },

@@ -15,9 +15,12 @@ import FileItem from './file-item'
 import AddressBar from '../electerm-react/components/sftp/address-bar'
 import isValidPath from '../electerm-react/common/is-valid-path'
 import {
+  maxSftpHistory,
   typeMap
 } from '../electerm-react/common/constants'
 import { resolve } from '../web-components/path'
+import { createLocationHistory } from '../electerm-react/components/sftp/location-history'
+import '../electerm-react/components/sftp/sftp.styl'
 import './file-select-dialog.styl'
 
 const s = window.translate
@@ -27,11 +30,9 @@ export default class FileSelectDialog extends Component {
     super(props)
     const p = window.localStorage.getItem(this.lsKey) || window.et.home
     this.state = {
-      opts: null,
       loading: false,
       page: 1,
       localShowHiddenFile: false,
-      localPathHistory: [],
       fileSelected: null,
       pageSize: 100,
       localInputFocus: false,
@@ -42,20 +43,11 @@ export default class FileSelectDialog extends Component {
   }
 
   componentDidMount () {
-    window.addEventListener('message', this.handleMsg)
-  }
-
-  componentWillUnmount () {
-    window.removeEventListener('message', this.handleMsg)
+    this.localList()
   }
 
   lsKey = 'dialog-start-path'
-
-  handleMsg = (e) => {
-    if (e?.data?.type === 'openDialog') {
-      this.setState({ opts: e.data.data }, this.localList)
-    }
-  }
+  history = createLocationHistory(undefined, maxSftpHistory)
 
   handlePageChange = (page, pageSize) => {
     this.setState({ page, pageSize })
@@ -73,7 +65,6 @@ export default class FileSelectDialog extends Component {
     window.postMessage({
       type: 'closeDialog'
     }, '*')
-    this.setState({ opts: null })
   }
 
   handleSubmit = () => {
@@ -81,9 +72,6 @@ export default class FileSelectDialog extends Component {
     const p = fileSelected
       ? resolve(localPath, fileSelected.name)
       : localPath
-    this.setState({
-      opts: null
-    })
     window.postMessage({
       type: 'handleDialog',
       data: [p]
@@ -92,11 +80,9 @@ export default class FileSelectDialog extends Component {
 
   localList = async () => {
     this.setState({ loading: true, fileSelected: null })
-    const {
-      localPath,
-      opts
-    } = this.state
-    const func = opts.properties.includes('openDirectory')
+    const { localPath } = this.state
+    const { opts } = this.props
+    const func = opts.properties?.includes('openDirectory')
       ? window.fs.readdirOnly
       : window.fs.readdirAndFiles
     const list = await func(localPath)
@@ -104,6 +90,7 @@ export default class FileSelectDialog extends Component {
         console.log(err)
         return []
       })
+    this.history.remember(localPath)
     this.updateLs(localPath)
     this.setState({ list, loading: false, page: 1 })
   }
@@ -202,7 +189,6 @@ export default class FileSelectDialog extends Component {
       localPath,
       localPathTemp,
       loading,
-      localPathHistory,
       localInputFocus,
       localShowHiddenFile
     } = this.state
@@ -217,9 +203,11 @@ export default class FileSelectDialog extends Component {
       localShowHiddenFile,
       toggleShowHiddenFile: this.toggleShowHiddenFile,
       localPathTemp,
-      onClickHistory: this.onClickHistory,
+      history: this.history,
+      navigate: this.onClickHistory,
+      gotoHome: type => this.onClickHistory(type, window.et.home),
+      handleUploadFromBrowser: () => notification.info({ message: 'Uploads are unavailable in the web demo.' }),
       goParent: this.goParent,
-      localPathHistory,
       loadingSftp: loading
     }
     return (
@@ -232,10 +220,8 @@ export default class FileSelectDialog extends Component {
   }
 
   renderFooter () {
-    const {
-      properties,
-      fileSelected
-    } = this.state.opts
+    const { properties = [] } = this.props.opts
+    const { fileSelected } = this.state
     const disabled = properties.includes('openFile') && !fileSelected
     return (
       <div className='fix'>
@@ -267,7 +253,7 @@ export default class FileSelectDialog extends Component {
     const { list, fileSelected, page, pageSize } = this.state
     const all = list.slice((page - 1) * pageSize, page * pageSize)
     return (
-      <div class='file-dialog-list-wrap'>
+      <div className='file-dialog-list-wrap'>
         {
           all.map((item, i) => {
             return (
@@ -307,11 +293,9 @@ export default class FileSelectDialog extends Component {
     )
   }
 
-  renderContent = () => {
-    const {
-      opts,
-      loading
-    } = this.state
+  render () {
+    const { opts } = this.props
+    const { loading } = this.state
     const props = {
       maskClosable: false,
       open: true,
@@ -332,15 +316,5 @@ export default class FileSelectDialog extends Component {
         </Modal>
       </ConfigProvider>
     )
-  }
-
-  render () {
-    const {
-      opts
-    } = this.state
-    if (!opts) {
-      return null
-    }
-    return this.renderContent()
   }
 }

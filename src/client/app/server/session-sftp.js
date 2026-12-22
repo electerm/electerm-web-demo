@@ -6,34 +6,40 @@ import {
   writeRemoteFile
 } from './sftp-file.js'
 import { commonExtends } from './session-common.js'
-import { TerminalBase } from './session-base.js'
+import { sftps } from './remote-common.js'
 
-class SftpBase extends TerminalBase {
-  connect (initOptions) {
-    return this.remoteInitSftp(initOptions)
+export async function handleSftp (ws, msg) {
+  const { action, id, func, args } = msg
+  if (action === 'sftp-new') {
+    sftps.set(id, new Sftp())
+  } else if (action === 'sftp-destroy') {
+    sftps.get(id)?.kill()
+    sftps.delete(id)
+    ws.close()
+  } else if (action === 'sftp-func') {
+    // id identifies the channel. uid identifies the individual call, even
+    // for two simultaneous reads of the same directory.
+    const uid = msg.uid ?? func + ':' + id
+    try {
+      const client = sftps.get(id)
+      if (!client) throw new Error('SFTP channel closed')
+      const data = await client[func](...args)
+      ws.send({ id: uid, data }, false)
+    } catch (err) {
+      ws.send({ id: uid, error: { message: err.message } }, false)
+    }
   }
+}
 
-  remoteInitSftp (initOptions) {
-    this.transfers = {}
-    const connInst = self.sessions[initOptions.sessionId]
-    const {
-      conn
-    } = connInst
-    this.client = conn
-    connInst.sftps[this.pid] = this
+class SftpBase {
+  transfers = {}
+
+  connect () {
     return 'ok'
   }
 
   kill () {
-    const keys = Object.keys(this.transfers || {})
-    for (const k of keys) {
-      const jj = this.transfers[k]
-      jj && jj.destroy && jj.destroy()
-      delete this.transfers[k]
-    }
-    this.sftp && this.sftp.end()
-    delete this.sftp
-    this.onEndConn()
+    for (const transfer of Object.values(this.transfers)) transfer.destroy()
   }
 
   /**
@@ -248,7 +254,7 @@ class SftpBase extends TerminalBase {
       stats.isSocket()
    */
   lstat (remotePath) {
-    return this.state(remotePath)
+    return this.stat(remotePath)
   }
 
   /**

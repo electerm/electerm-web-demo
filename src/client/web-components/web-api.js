@@ -1,14 +1,13 @@
 // window preload
 // import { message } from 'antd'
 import data from '../demo/init-data'
-import * as langMap from '@electerm/electerm-locales'
+import { langMap, loadLanguage } from '../demo/locales.js'
 import {
   funcs1,
   funcs2
 } from '../demo/run-sync.js'
 import { dbAction } from '../demo/db.js'
 import { FakeWs } from '../demo/ws.js'
-import { css } from '../demo/css.js'
 
 window.WebSocket = FakeWs
 
@@ -18,17 +17,13 @@ window.api = {
     // message.info('Set ZoomFactor not supported')
   },
   openDialog: (opts) => {
-    return new Promise((resolve, reject) => {
-      window.et.handleDialogEvent = (e) => {
-        if (e?.data?.type === 'handleDialog') {
-          window.removeEventListener('message', window.et.handleDialogEvent)
-          delete window.et.handleDialogEvent
-          resolve(e.data.data)
-        } else if (e?.data?.type === 'closeDialog') {
-          resolve(false)
-        }
+    return new Promise(resolve => {
+      function handleDialogEvent ({ data }) {
+        if (data?.type !== 'handleDialog' && data?.type !== 'closeDialog') return
+        window.removeEventListener('message', handleDialogEvent)
+        resolve(data.type === 'handleDialog' ? data.data : false)
       }
-      window.addEventListener('message', window.et.handleDialogEvent)
+      window.addEventListener('message', handleDialogEvent)
       window.postMessage({
         type: 'openDialog',
         data: opts
@@ -61,17 +56,10 @@ window.api = {
     } else if (func === 'restart') {
       return window.location.reload()
     } else if (func === 'init') {
-      return Promise.resolve({
-        config: data.config,
-        isPortable: true,
-        langs: Object.keys(langMap).map(id => {
-          return {
-            id,
-            ...langMap[id]
-          }
-        }),
-        langMap
-      })
+      await loadLanguage(data.config.language)
+      return { config: data.config, isPortable: true, langs: window.et.langs, langMap }
+    } else if (func === 'listItermThemes') {
+      return (await import('@electerm/electerm-themes/dist/index.mjs')).default
     } else if (
       typeof funcs1[func] !== 'undefined'
     ) {
@@ -85,9 +73,7 @@ window.api = {
         dbAction(...args)
       )
     } else if (func === 'toCss') {
-      return Promise.resolve(
-        css
-      )
+      return (await import('../demo/css.js')).css
     } else if (func === 'fetch') {
       return Promise.resolve(
         'v0.0.0'

@@ -17,7 +17,7 @@ export class FakeWs {
     // Create an empty object to store the event listeners
     this.listeners = {}
     // Simulate the connection process
-    setTimeout(() => {
+    setTimeout(async () => {
       // Set the readyState property to 1 (OPEN)
       this.readyState = 1
       // Create a fake event object
@@ -26,9 +26,7 @@ export class FakeWs {
         target: this
       }
       // Call the onopen method if it is a function
-      if (typeof this.onopen === 'function') {
-        this.onopen(event)
-      }
+      const opened = this.onopen?.(event)
       // Call the event listeners for the open event if they exist
       if (this.listeners.open) {
         for (const listener of this.listeners.open) {
@@ -36,9 +34,11 @@ export class FakeWs {
         }
       }
       if (this.url.includes('/terminals/')) {
-        setTimeout(() => this.init(), 1000)
+        // onopen resolves after xterm's attach addon installs its listener.
+        await opened
+        if (this.readyState === FakeWs.OPEN) this.init()
       }
-    }, 1) // Wait for 1 second
+    }, 1)
   }
 
   init () {

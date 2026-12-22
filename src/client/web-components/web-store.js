@@ -3,6 +3,7 @@
  */
 
 import { manage } from 'manate'
+import { langMap, loadLanguage } from '../demo/locales.js'
 import initState from '../electerm-react/store/init-state'
 import { StateStore } from '../electerm-react/store/store.js'
 import { settingMap } from '../electerm-react/common/constants'
@@ -18,6 +19,7 @@ import {
 // Id under which setThemeConfig() parks an ad-hoc palette so the rest of the
 // app (which keys off store.config.theme) treats it like any built-in theme.
 const CUSTOM_THEME_ID = 'custom'
+let themesReady
 
 class Store extends StateStore {
   constructor () {
@@ -29,6 +31,43 @@ class Store extends StateStore {
         height: window.innerHeight
       }
     )
+  }
+
+  // Keep the active dictionary usable while the next one is in flight.
+  // A later selection (including switching back to English) wins.
+  setConfig ({ language, ...patch }) {
+    const store = window.store
+    const pending = []
+    if (language) {
+      store.requestedLanguage = language
+      if (langMap[language]) {
+        patch.language = language
+      } else {
+        pending.push(loadLanguage(language).then(() => {
+          if (store.requestedLanguage === language && langMap[language]) {
+            super.setConfig({ language })
+          }
+        }))
+      }
+    }
+    if (patch.theme?.startsWith('iterm#')) pending.push(store.fetchItermThemes())
+    super.setConfig(patch)
+    // URL actions and the iframe bridge can wait for a complete update.
+    if (pending.length) {
+      const ready = Promise.all(pending).then(() => undefined)
+      ready.catch(store.onError)
+      return ready
+    }
+  }
+
+  fetchItermThemes () {
+    if (!themesReady) {
+      themesReady = super.fetchItermThemes().catch(err => {
+        themesReady = null
+        throw err
+      })
+    }
+    return themesReady
   }
 
   // Apply an arbitrary terminal + UI color palette. The given configs are

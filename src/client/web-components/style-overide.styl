@@ -1,3 +1,11 @@
 @-moz-document url-prefix()
   .tabs-inner
     overflow-x hidden !important
+
+// During rotation the terminal still has its previous pixel width. Keep it
+// from expanding the mobile viewport before the resize handler measures it.
+@media (pointer: coarse)
+  #container
+    position absolute
+    inset 0
+    overflow clip

@@ -3,11 +3,9 @@
  * run functions in seprate process, avoid using electron.remote directly
  */
 
-import { Sftp } from './session-sftp.js'
+import { handleSftp } from './session-sftp.js'
 import {
-  sftp,
   transfer,
-  onDestroySftp,
   onDestroyTransfer
 } from './remote-common.js'
 import { Transfer } from './transfer.js'
@@ -50,34 +48,8 @@ export default function initWs (ws, data) {
   }
 
   const msg = data.data ? JSON.parse(data.data) : JSON.parse(data || '{}')
-  // console.log('msg', msg, msg.id)
-  // sftp function
   if (url.includes('/sftp/')) {
-    const { action } = msg
-    if (action === 'sftp-new') {
-      const { id, sessionId } = msg
-      sftp(id, sessionId, new Sftp({
-        uid: id,
-        sessionId,
-        type: 'sftp'
-      }))
-    } else if (action === 'sftp-func') {
-      const { id, args, func, sessionId } = msg
-      const uid = func + ':' + id
-      const inst = sftp(id, sessionId)
-      if (inst) {
-        const data = inst[func](...args)
-        ws.send({
-          id: uid,
-          data
-        }, false)
-      }
-    } else if (action === 'sftp-destroy') {
-      const { id, sessionId } = msg
-      ws.close()
-      onDestroySftp(id, sessionId)
-    }
-    // end
+    return handleSftp(ws, msg)
   }
 
   // transfer function
@@ -85,20 +57,14 @@ export default function initWs (ws, data) {
     const { action } = msg
 
     if (action === 'transfer-new') {
-      const { sftpId, id, sessionId } = msg
-      const opts = Object.assign({}, msg, {
-        sftp: sftp(sftpId, sessionId).sftp,
-        sftpId,
-        sessionId,
-        ws
-      })
-      transfer(id, sftpId, sessionId, new Transfer(opts))
+      const { sftpId, id } = msg
+      transfer(id, sftpId, new Transfer({ ...msg, ws }))
     } else if (action === 'transfer-func') {
-      const { id, func, args, sftpId, sessionId } = msg
+      const { id, func, args, sftpId } = msg
       if (func === 'destroy') {
-        return onDestroyTransfer(id, sftpId, sessionId)
+        return onDestroyTransfer(id, sftpId)
       }
-      transfer(id, sftpId, sessionId)[func](...args)
+      transfer(id, sftpId)?.[func](...args)
     }
     // end
   }

@@ -2,6 +2,7 @@ import { config as conf } from 'dotenv'
 import { readFileSync } from 'fs'
 import { resolve } from 'path'
 import copy from 'json-deep-copy'
+import * as locales from '@electerm/electerm-locales'
 
 conf()
 
@@ -18,6 +19,8 @@ delete packData.engines
 delete packData.type
 delete packData.scripts
 delete packData.main
+delete packData.devDependencies
+delete packData.overrides
 export const pack = packData
 export const version = pack.version
 export const viewPath = resolve(cwd, 'src/client/views')
@@ -49,6 +52,10 @@ export const base = () => {
     version: pack.version,
     isDev: !isProd,
     isWebApp: true,
+    disableUpgradeCheck: true,
+    langs: Object.entries(locales)
+      .filter(([id]) => id !== 'default')
+      .map(([id, { name }]) => ({ id, name })),
     siteName: pack.name,
     isWin,
     isMac,

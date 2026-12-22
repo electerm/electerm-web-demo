@@ -51,7 +51,7 @@ function isAllowed (origin) {
 
 export default function IframeControlBridge () {
   useEffect(() => {
-    function onMessage (e) {
+    async function onMessage (e) {
       const msg = e.data
       if (!msg || msg.source !== 'parent-control') {
         return
@@ -88,7 +88,7 @@ export default function IframeControlBridge () {
         return
       }
       try {
-        const result = fn.apply(store, msg.args || [])
+        const result = await fn.apply(store, msg.args || [])
         e.source?.postMessage(
           { source: 'demo-control', id: msg.id, ok: true, result },
           e.origin

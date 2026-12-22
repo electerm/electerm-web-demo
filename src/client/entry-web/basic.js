@@ -1,15 +1,21 @@
-/**
- * init app data then write main script to html body
- */
+import 'antd/dist/reset.css'
+import '@fontsource/maple-mono/index.css'
 import '../electerm-react/css/basic.styl'
-import '../electerm-react/css/mobile.styl'
 import '../web-components/style-overide.styl'
 import '../web-components/web-api.js'
 import '../web-components/web-pre.js'
-import '../demo/ws.js'
-import { get as _get } from 'lodash-es'
 
-const { isDev, version, cdn, isDemo } = window.et
+const { isDev, workerUrl = '/src/client/entry-web/worker.js' } = window.et
+
+// Include touch laptops and load once if a desktop window becomes narrow.
+const mobile = window.matchMedia('(max-width: 600px), (any-pointer: coarse)')
+function loadMobileStyles () {
+  if (!mobile.matches) return
+  mobile.removeEventListener('change', loadMobileStyles)
+  import('../electerm-react/css/mobile.styl')
+}
+mobile.addEventListener('change', loadMobileStyles)
+loadMobileStyles()
 
 window.et.buildWsUrl = (
   host,
@@ -27,63 +33,13 @@ window.et.buildWsUrl = (
   return `${pre}://${s}/${type}/${id}?token=${tokenElecterm}${extra}`
 }
 
-async function loadWorker () {
-  return new Promise((resolve) => {
-    const url = !isDev
-      ? cdn + `/js/worker-${version}.js?worker`
-      : (isDemo ? cdn + `/js/worker-demo-${version}.js` : cdn + '/js/worker.js')
-    window.worker = new window.Worker(url, { type: 'module' })
-    function onInit (e) {
-      if (!e || !e.data) {
-        return false
-      }
-      const {
-        action
-      } = e.data
-      if (action === 'worker-init') {
-        window.worker.removeEventListener('message', onInit)
-        resolve(1)
-      }
-    }
-    window.worker.addEventListener('message', onInit)
-  })
-}
+// Module scripts execute in document order. Create the worker before the
+// renderer subscribes to it. The browser queues messages until it starts.
+window.worker = new window.Worker(workerUrl, { type: 'module' })
 
-async function load () {
-  localStorage.setItem(
-    'term:sess:electerm-init-term',
-    ''
-  )
-  window.capitalizeFirstLetter = (string) => {
-    return string.charAt(0).toUpperCase() + string.slice(1)
-  }
-  // Make script load awaitable, so we remove the loading screen only after it's ready
-  function loadScript () {
-    return new Promise((resolve, reject) => {
-      const rcs = document.createElement('script')
-      const url = !isDev ? cdn + `/js/electerm-${version}.js` : cdn + '/js/electerm.js'
-      rcs.src = url
-      rcs.type = 'module'
-      rcs.addEventListener('load', () => resolve())
-      rcs.addEventListener('error', (e) => reject(e))
-      document.body.appendChild(rcs)
-    })
-  }
-  window.getLang = (lang = window.store?.config.language || 'en_us') => {
-    return _get(window.langMap, `[${lang}].lang`)
-  }
-  window.translate = txt => {
-    const lang = window.getLang()
-    const str = _get(lang, `[${txt}]`) || txt
-    return window.capitalizeFirstLetter(str)
-  }
-  await loadWorker()
-  await loadScript()
-  const loadingEl = document.getElementById('content-loading')
-  if (loadingEl && loadingEl.parentNode) {
-    loadingEl.parentNode.removeChild(loadingEl)
-  }
+localStorage.setItem('term:sess:electerm-init-term', '')
+window.capitalizeFirstLetter = string => string.charAt(0).toUpperCase() + string.slice(1)
+window.getLang = (lang = window.store?.config.language || 'en_us') => {
+  return window.langMap?.[lang]?.lang || window.langMap?.en_us.lang
 }
-
-// window.addEventListener('load', load)
-load()
+window.translate = txt => window.capitalizeFirstLetter(window.getLang()?.[txt] || txt)

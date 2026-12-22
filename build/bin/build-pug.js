@@ -3,6 +3,7 @@
  */
 import fs from 'fs'
 import pug from 'pug'
+import { startupAssets } from '../vite/startup-assets.js'
 import { resolve } from 'path'
 import {
   cwd,
@@ -20,13 +21,16 @@ const dt = {
   safeOrigin: isProd ? '*.electerm.org' : '*'
 }
 
-export const buildPug = async (from, to) => {
-  const pugContent = await fs.readFileSync(from, 'utf8')
+export const buildPug = (from, to) => {
+  const pugContent = fs.readFileSync(from, 'utf8')
+  const manifest = fs.readFileSync(resolve(cwd, 'public/.vite/manifest.json'), 'utf8')
+  const assets = startupAssets(JSON.parse(manifest))
   const htmlContent = pug.render(pugContent, {
     filename: from,
-    ...viewData(dt)
+    assets,
+    ...viewData({ ...dt, workerUrl: '/' + assets.worker })
   })
-  await fs.writeFileSync(to, htmlContent, 'utf8')
+  fs.writeFileSync(to, htmlContent, 'utf8')
 }
 
 buildPug(

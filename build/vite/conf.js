@@ -1,9 +1,9 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-// import htmlPurge from 'vite-plugin-purgecss'
 import { cwd, version } from './common.js'
 import { resolve } from 'path'
 import def from './def.js'
+import demoRenderer from './demo-renderer.js'
 
 function buildInput () {
   return {
@@ -16,20 +16,9 @@ const fakePath = resolve(cwd, 'build/vite/fake-libs')
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [
-    // htmlPurge(),
-    // externalGlobals({
-    //   react: 'React',
-    //   'react-dom': 'ReactDOM'
-    // }),
+    demoRenderer(),
     react({ include: /\.(mdx|js|jsx|ts|tsx|mjs)$/ })
   ],
-  // optimizeDeps: {
-  //   esbuildOptions: {
-  //     loader: {
-  //       '.js': 'jsx'
-  //     }
-  //   }
-  // },
   define: def,
   publicDir: false,
   legacy: {
@@ -38,25 +27,37 @@ export default defineConfig({
   root: resolve(cwd),
   build: {
     emptyOutDir: false,
-    cssCodeSplit: false,
-    codeSplitting: false,
+    cssCodeSplit: true,
+    manifest: true,
     outDir: resolve(cwd, 'public'),
-    rollupOptions: {
+    rolldownOptions: {
       input: buildInput(),
-      // external: [
-      //   'react',
-      //   'react-dom'
-      // ],
       output: {
+        // Group the static dependencies of each entry, leaving dependencies
+        // used exclusively by dynamic imports in their own chunks. The mock
+        // server runs in both the page and worker and must stay DOM-free.
+        codeSplitting: {
+          groups: [
+            { name: 'demo', test: /\/demo\/ws\.js$/ },
+            { name: 'basic', test: /\/entry-web\/basic\.js$/ },
+            { name: 'react', test: /\/node_modules\/(react|react-dom|scheduler)\// },
+            { name: 'xterm', test: /\/node_modules\/@xterm\/|\/fake-libs\/xterm-addon\.js$/ },
+            { name: 'ui', test: /\/antd\/es\/(button|tooltip|popover|dropdown|input|select|modal|spin)\/index\.js$/ },
+            { name: 'store', test: /\/web-components\/web-store\.js$/ },
+            { name: 'terminal', test: /\/terminal\/terminal\.jsx$/ },
+            { name: 'renderer', test: /\/web-components\/web-main\.jsx$/ },
+            { name: 'monitor', test: /\/remote-monitor\/remote-monitor-bar\.jsx$/ }
+          ]
+        },
         format: 'esm',
-        entryFileNames: `js/[name]-${version}.js`,
+        entryFileNames: `js/[name]-${version}-[hash].js`,
         chunkFileNames: `chunk/[name]-${version}-[hash].js`,
         assetFileNames: chunkInfo => {
           const { name } = chunkInfo
           if (/\.(png|jpe?g|gif|svg|webp|ico|bmp)$/i.test(name)) {
             return `images/${name}`
           } else if (name && name.endsWith('.css')) {
-            return `css/style-${version}[extname]`
+            return `css/[name]-${version}-[hash][extname]`
           } else {
             return 'assets/[name]-[hash][extname]'
           }

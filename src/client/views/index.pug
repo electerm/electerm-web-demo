@@ -14,8 +14,13 @@ html(lang='en')
     meta(name='robots', content='index, follow, max-snippet:-1, max-image-preview:large')
     link(rel='canonical', href='https://demo.electerm.org/')
 
-    //- Performance hints for external assets
-    link(rel='preconnect', href='https://electerm.org', crossorigin='')
+    if !isDev
+      each file in assets.styles
+        link(rel='stylesheet', href='/' + file)
+      each file in assets.modules
+        link(rel='modulepreload', href='/' + file)
+      each file in assets.fonts
+        link(rel='preload', as='font', type='font/woff2', crossorigin='', href='/' + file)
 
     //- Open Graph / Facebook
     meta(property='og:type', content='website')
@@ -143,7 +148,6 @@ html(lang='en')
         z-index: 5;
       }
     - if (!isDev)
-      link(rel='stylesheet', href='css/style-' + version + '.css')
       style(id='theme-css').
       style(id='custom-css').
   body
@@ -159,10 +163,7 @@ html(lang='en')
     - if (tokenElecterm)
       script.
         window.localStorage.setItem('tokenElecterm', window.et.tokenElecterm)
-    - var url = '/src/client/entry-web/basic.js'
     - if (isDev)
-      //- script(src='/external/react.development.js?' + version)
-      //- script(src='/external/react-dom.development.js?' + version)
       script(type='module').
         import RefreshRuntime from '/@react-refresh'
         RefreshRuntime.injectIntoGlobalHook(window)
@@ -170,14 +171,21 @@ html(lang='en')
         window.$RefreshSig$ = () => (type) => type
         window.__vite_plugin_react_preamble_installed__ = true
       script(src='/@vite/client', type='module')
-      script(src=url, type='module')
+      script(src='/src/client/entry-web/basic.js', type='module')
+      script(src='/src/client/entry-web/electerm.jsx', type='module')
     - else
-      //- script(src='/external/react.production.min.js?' + version)
-      //- script(src='/external/react-dom.production.min.js?' + version)
-      - var url = src=cdn + '/js/basic-' + version + '.js'
-      script(src=url, type='module')
-      script(async=true, src='https://www.googletagmanager.com/gtag/js?id=G-LCY5SM7M8J')
+      each file in assets.scripts
+        script(src='/' + file, type='module')
       script.
+        window.addEventListener('load', () => {
+          const loadAnalytics = () => {
+            const tag = document.createElement('script')
+            tag.src = 'https://www.googletagmanager.com/gtag/js?id=G-LCY5SM7M8J'
+            document.head.appendChild(tag)
+          }
+          if (window.requestIdleCallback) window.requestIdleCallback(loadAnalytics, { timeout: 3000 })
+          else window.setTimeout(loadAnalytics, 1000)
+        }, { once: true })
         window.dataLayer = window.dataLayer || [];
         function gtag(){dataLayer.push(arguments);}
         gtag('js', new Date());

@@ -1,9 +1,8 @@
 import { createRoot } from 'react-dom/client'
-import '../../../node_modules/antd/dist/reset.css'
-import '@fontsource/maple-mono/index.css'
 import Main from '../web-components/web-main'
 
 const rootElement = document.getElementById('container')
 const root = createRoot(rootElement)
 
 root.render(<Main />)
+document.getElementById('content-loading')?.remove()
