@@ -4,6 +4,7 @@ import { cwd, version } from './common.js'
 import { resolve } from 'path'
 import def from './def.js'
 import demoRenderer from './demo-renderer.js'
+import remoteHost from './remote-host.js'
 
 function buildInput () {
   return {
@@ -17,6 +18,7 @@ const fakePath = resolve(cwd, 'build/vite/fake-libs')
 export default defineConfig({
   plugins: [
     demoRenderer(),
+    remoteHost(),
     react({ include: /\.(mdx|js|jsx|ts|tsx|mjs)$/ })
   ],
   define: def,

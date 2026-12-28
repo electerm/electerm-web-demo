@@ -79,6 +79,15 @@
       "color": "#45A9F9"
     },
     {
+      "id": "demo-electerm-remote",
+      "title": "Demo desktop",
+      "type": "electerm-remote",
+      "host": "192.168.56.10",
+      "port": 7443,
+      "description": "Explore a simulated desktop and try commands in its terminal.",
+      "color": "#B084EB"
+    },
+    {
       "id": "ssh-prod-web",
       "title": "prod-web-01",
       "type": "ssh",
@@ -761,7 +770,8 @@
       "color": "#0088cc",
       "bookmarkIds": [
         "demo-ssh",
-        "demo-sftp"
+        "demo-sftp",
+        "demo-electerm-remote"
       ],
       "bookmarkGroupIds": []
     },
