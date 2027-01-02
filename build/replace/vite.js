@@ -1,16 +1,19 @@
 import config from '../vite/conf.js'
 import remoteViewer from './remote-viewer.js'
 
-// The demo replaces window.WebSocket with FakeWs. Capture the browser
-// constructor before that assignment for the local viewer only.
+// Preserve the demo manifest keys used by Pug and the dev server. The mock
+// terminal and database still run in the browser. Only the viewer uses Node.
+const entries = new Map([
+  ['entry-web/worker.js', 'worker.ts'],
+  ['entry-web/basic.js', 'basic.ts'],
+  ['entry-web/electerm.jsx', 'electerm.tsx']
+])
 config.plugins.unshift(remoteViewer(), {
   name: 'demo-remote-viewer',
   enforce: 'pre',
   transform (code, id) {
-    if (!id.endsWith('/src/client/web-components/web-api.js')) return
-    return `import { onRemoteDesktop, remoteViewer, remoteViewerActivity, remoteViewerError } from '/build/replace/client.js'
-` + code.replace('window.api = {', 'window.api = { onRemoteDesktop, remoteViewerActivity, remoteViewerError,')
-      .replace("if (func === 'initCommandLine')", "if (func === 'remoteDesktop') return remoteViewer(...args)\n    if (func === 'initCommandLine')")
+    const relative = id.split('/src/client/')[1]
+    if (entries.has(relative)) return `import '/build/replace/${entries.get(relative)}'`
   }
 })
 

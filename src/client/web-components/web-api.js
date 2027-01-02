@@ -8,7 +8,7 @@ import {
 } from '../demo/run-sync.js'
 import { dbAction } from '../demo/db.js'
 import { FakeWs } from '../demo/ws.js'
-import { hostAddresses, temporaryPassword } from '../demo/remote-host.js'
+import { demoHostRequest } from '../demo/remote-host.js'
 
 window.WebSocket = FakeWs
 
@@ -39,8 +39,7 @@ window.api = {
   },
   runGlobalAsync: async (func, ...args) => {
     if (func === 'remoteDesktop') {
-      if (args[0] === 'addresses') return hostAddresses()
-      if (args[0] === 'temporaryPassword') return temporaryPassword(args[2])
+      return demoHostRequest(args[0], args[2])
     }
     if (func === 'initCommandLine') {
       try {

@@ -7,7 +7,7 @@ test('production startup keeps optional views, styles and catalogs lazy', async 
   // Build in memory so the test works on a fresh install and leaves public/
   // alone. Inspect actual chunks, including the worker's shared mock server.
   const { output } = await build({
-    configFile: 'build/vite/conf.js',
+    configFile: 'build/replace/vite.js',
     logLevel: 'error',
     build: { write: false }
   })
@@ -38,11 +38,18 @@ test('production startup keeps optional views, styles and catalogs lazy', async 
   assert.ok(initial.some(id => id.includes('/@xterm/xterm/')))
   assert.ok(initial.some(id => id.endsWith('/en_us.mjs')))
   assert.ok(initial.some(id => id.endsWith('/remote-monitor-bar.jsx')))
+  // Keep the host simulation available without eagerly loading its UI.
+  assert.ok(initial.some(id => id.endsWith('/sidebar/left-sidebar-icons.jsx')))
+  assert.ok(initial.some(id => id.endsWith('/demo/remote-host.js')))
+  const settings = '/electerm-remote/remote-settings.jsx'
+  assert.ok(output.some(file => file.moduleIds?.some(id => id.endsWith(settings))))
+  assert.ok(!initial.some(id => id.endsWith(settings)))
   assert.ok(!initial.some(id => id.includes('/@rc-component/table/')))
   assert.ok(!initial.some(id => id.endsWith('/main/upgrade.jsx')))
   assert.ok(!initial.some(id => id.endsWith('/transfer-client-base.js')))
 
   for (const key of [
+    'src/client/demo/remote-session.jsx',
     'node_modules/@electerm/electerm-locales/dist/esm/zh_cn.mjs',
     'node_modules/@electerm/electerm-themes/dist/index.mjs',
     'src/client/electerm-react/css/mobile.styl',
@@ -58,4 +65,15 @@ test('production startup keeps optional views, styles and catalogs lazy', async 
     assert.ok(!startup.has(chunk.file) && !styles.includes(chunk.file), key)
     assert.ok(!chunk.css?.some(file => styles.includes(file)), key)
   }
+})
+
+test('the standalone demo keeps its simulated Remote host', async () => {
+  const { output } = await build({
+    configFile: 'build/vite/conf.js',
+    logLevel: 'error',
+    build: { write: false }
+  })
+  const bundled = output.flatMap(file => file.moduleIds || [])
+  assert.ok(bundled.some(id => id.endsWith('/demo/remote-host.js')))
+  assert.ok(bundled.some(id => id.endsWith('/electerm-remote/remote-settings.jsx')))
 })

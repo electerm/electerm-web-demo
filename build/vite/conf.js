@@ -70,6 +70,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
+      manate: '@electerm/manate',
       '@xterm/addon-image': resolve(fakePath, 'xterm-addon.js'),
       '@xterm/addon-ligatures': resolve(fakePath, 'xterm-addon.js'),
       // '@xterm/addon-unicode11': resolve(fakePath, 'xterm-addon.js'),

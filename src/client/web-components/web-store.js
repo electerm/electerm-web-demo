@@ -9,7 +9,7 @@ import { StateStore } from '../electerm-react/store/store.js'
 import { settingMap } from '../electerm-react/common/constants'
 import { defaultTheme } from '../electerm-react/common/theme-defaults'
 import { refs } from '../electerm-react/components/common/ref'
-import { remotePort } from '../electerm-react/components/electerm-remote/lan.js'
+import { hostPreferences } from '../demo/remote-host.js'
 import {
   echoToTerminalWith,
   clearTerminalWith,
@@ -25,7 +25,7 @@ let themesReady
 class Store extends StateStore {
   constructor () {
     super()
-    this.remoteHost.preferences = { host: '', port: remotePort, autoStart: false }
+    this.remoteHost.preferences = hostPreferences()
     Object.assign(
       this,
       initState,
