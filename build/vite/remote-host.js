@@ -2,10 +2,11 @@ import { resolve } from 'node:path'
 import { normalizePath } from 'vite'
 import { cwd } from './common.js'
 
-// Expose the renderer's desktop icon defaults and settings only. Leave the
-// desktop startup component disabled and keep outgoing viewer sessions intact.
 const renderer = normalizePath(resolve(cwd, 'src/client/electerm-react')) + '/'
 const demoHost = '/src/client/demo/remote-host.js'
+
+// Keep the renderer's host UI, but only simulate sharing in this page.
+// The desktop startup component remains disabled.
 const changes = new Map([
   ['common/left-sidebar-icon-defs.js', [
     ['text: terminalRemoteLabel, desktopOnly: true', 'text: terminalRemoteLabel'],
@@ -15,13 +16,13 @@ const changes = new Map([
     ['...(window.et.isWebApp ? [] : [{ id: settingRemoteId, title: terminalRemoteLabel }])', '{ id: settingRemoteId, title: terminalRemoteLabel }']
   ]],
   ['store/setting.js', [
-    ['if (window.et.isWebApp) return', '']
+    [/if \(window\.et\.isWebApp\)\s+return;(?=\s+if \([^)]*settingRemoteId\))/, '']
   ]],
   ['components/setting-panel/tab-settings.jsx', [
     ['sid === settingRemoteId && !window.et.isWebApp', 'sid === settingRemoteId']
   ]],
   ['components/sys-menu/menu-btn.jsx', [
-    ['if (!window.et.isWebApp) {', '{']
+    [/if \(!window\.et\.isWebApp\) \{(?=\s+items\.push\(\{\s+key: 'remoteHost')/, '{']
   ]],
   ['components/bookmark-form/config/electerm-remote.js', [
     ['extra: !window.et.isWebApp && createElement', 'extra: createElement']
@@ -30,19 +31,23 @@ const changes = new Map([
     ['const desktopViewers = {', `import { isDemoRemote } from '${demoHost}'
 const DemoRemoteSession = lazy(() => import('/src/client/demo/remote-session.jsx'))
 const desktopViewers = {`],
-    ['if (remoteDesktopTypes.has(type)) {', `if (remoteDesktopTypes.has(type)) {
+    ['if (isDesktopViewer(type)) {', `if (isDesktopViewer(type)) {
       if (type === terminalRemoteType && isDemoRemote(tab)) {
         return <LazyBoundary><DemoRemoteSession {...this.props} fullscreenIcon={this.fullscreenIcon} /></LazyBoundary>
       }`]
   ]],
   ['components/electerm-remote/remote-settings.jsx', [
-    ["from './host'", `from '${demoHost}'`],
-    ['<SettingsSection>', `<SettingsSection>
-        <div role='note' className='preferences-row'>
+    ["import { internetServer, savePreferences, setPassword, startHost, stopHost, trustHostServer } from './host'",
+      `import { internetServer, trustHostServer } from './host'
+import { savePreferences, setPassword, startHost, stopHost } from '${demoHost}'`],
+    // The simulated host never uses the viewer's saved server identities.
+    ["{network === 'custom' && idle && <TrustedServers revision={trustRevision} hideIP={hideIP}/>}", ''],
+    ["<Radio.Group aria-label={e('mode')}", `<div role='note'>
           {window.store.config.language?.startsWith('zh')
             ? '演示模式 · 连接为模拟状态，屏幕不会被共享。'
             : 'Demo mode · Connections are simulated. Your screen stays private.'}
-        </div>`]
+        </div>
+        <Radio.Group aria-label={e('mode')}`]
   ]],
   ['components/electerm-remote/active-sessions.jsx', [
     ["import { disconnectSession } from './peer'", `import { disconnectSession } from './peer'
